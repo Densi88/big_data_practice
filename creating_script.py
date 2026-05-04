@@ -107,7 +107,7 @@ def create_tables():
             name VARCHAR(1000) NOT NULL,
             description TEXT,
             date_of_creation DATETIME2 DEFAULT GETDATE(),
-            group_category_id BIGINT,
+            group_category_id INT,
             created_by BIGINT NOT NULL,
             FOREIGN KEY (group_category_id) REFERENCES group_category(id) ON DELETE SET NULL,
             FOREIGN KEY (created_by) REFERENCES users(id)
@@ -120,7 +120,7 @@ def create_tables():
             name VARCHAR(1000) DEFAULT 'без названия',
             duration INT,  -- длительность в секундах
             url VARCHAR(1000) NOT NULL,
-            category_id BIGINT,
+            category_id INT,
             user_id BIGINT NOT NULL,
             FOREIGN KEY(category_id) REFERENCES video_category(id) ON DELETE SET NULL,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE

@@ -5,7 +5,7 @@ import pyodbc
 
 
 SERVER = '.\\SQLEXPRESS'
-DATABASE = 'SocialNetworkDB'
+DATABASE = 'SocialNetworkDB2'
 conn_str = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={SERVER};DATABASE={DATABASE};Trusted_Connection=yes;'
 
 fake=Faker('en_US')
@@ -42,17 +42,25 @@ def create_data(user_count, photo_count, group_count, video_count, users_post_co
         avatar_url=fake.image_url()
         first_name=fake.first_name()
         last_name=fake.last_name()
-        cursor.execute("insert into users(id, username, email, created_at, avatar_url, first_name, last_name) values(?, ?, ?, ?,?,?,?)", (i+1, username, email, created_at, avatar_url, first_name, last_name))
-        users_ids.append(i+1)
-        print(f"Добавлен юзер {i}")
+        cursor.execute("insert into users(username, email, created_at, avatar_url, first_name, last_name) values(?, ?, ?,?,?,?)", (username, email, created_at, avatar_url, first_name, last_name))
+        cursor.execute("SELECT SCOPE_IDENTITY()")
+        user_id = cursor.fetchone()[0]
+        users_ids.append(user_id)
+    print(f"Добавлено {user_count} юзеров")
+
+
+
+    cursor.execute("SELECT id FROM users ORDER BY id")
+    users_ids = [row[0] for row in cursor.fetchall()]
+
 
     #добавление фото
     for i in range(photo_count):
         timestamp=get_random_date(start_year=2005)
         image=fake.image_url()
         user_id=random.choice(users_ids)
-        cursor.execute("insert into photos(id, timestamp, image, user_id) values(?, ?, ?, ?)",  (i+1, timestamp, image, user_id))
-        print(f"Добавлено фото {i}")
+        cursor.execute("insert into photos(timestamp, image, user_id) values( ?, ?, ?)",  ( timestamp, image, user_id))
+    print(f"Добавлено {photo_count} фото")
 
 
     #добавление  категорий для групп
@@ -61,20 +69,26 @@ def create_data(user_count, photo_count, group_count, video_count, users_post_co
     
     for i, cat in enumerate(categories, 1):
         cursor.execute("""
-            INSERT INTO group_category (id, name)
-            VALUES (?, ?)
-        """, (i, cat))
-        group_categories_ids.append(i)
+            INSERT INTO group_category (name)
+            VALUES ( ?)
+        """, (cat))
         print(f"категория {i} добавлена")
+    
+
+    cursor.execute("SELECT id FROM group_category ORDER BY id")
+    group_categories_ids = [row[0] for row in cursor.fetchall()]
 
     #добавление видео категорий
     video_categories_ids=[]
     video_categories=["Funny", "Humor", "Cats", "Technology", "music", "IT", "games", "sport"]
 
     for i, category in enumerate(video_categories, 1):
-        cursor.execute("insert into video_category(id, name) values(?, ?)", (i, category))
-        video_categories_ids.append(i)
-        print(f"видео категория {i} добавлена")
+        cursor.execute("insert into video_category(name) values(?)", (category))
+    
+
+    cursor.execute("SELECT id FROM video_category ORDER BY id")
+    video_categories_ids = [row[0] for row in cursor.fetchall()]
+       
 
     group_names = [
         "Metal Heads", "Powerlifters", "Photography Club", "Big Data Enjoyers",
@@ -91,11 +105,13 @@ def create_data(user_count, photo_count, group_count, video_count, users_post_co
         created_at = get_random_date(2005)
         
         cursor.execute("""
-            INSERT INTO groups (id, name, description, date_of_creation, group_category_id, created_by)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (i+1, name, description, created_at, category_id, created_by))
-        groups_ids.append(i+1)
-        print(f"Добавлена группа {i}")
+            INSERT INTO groups (name, description, date_of_creation, group_category_id, created_by)
+            VALUES ( ?, ?, ?, ?, ?)
+        """, (name, description, created_at, category_id, created_by))
+    print(f"Добавлено {group_count} групп")
+
+    cursor.execute("SELECT id FROM groups ORDER BY id")
+    groups_ids = [row[0] for row in cursor.fetchall()]
 
     #Добавление дружбы
     statuses = ['pending', 'accepted', 'rejected', 'blocked']
@@ -118,9 +134,9 @@ def create_data(user_count, photo_count, group_count, video_count, users_post_co
             
             if cursor.fetchone()[0] == 0:
                 cursor.execute("""
-                    INSERT INTO friends (id, user_id, friend_id, status, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                """, (friends_count+1, user_id, friend_id, status, created_at, updated_at))
+                    INSERT INTO friends (user_id, friend_id, status, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?)
+                """, (user_id, friend_id, status, created_at, updated_at))
                 friends_count += 1
     
     print(f"Добавлено {friends_count} дружеских связей")
@@ -135,15 +151,15 @@ def create_data(user_count, photo_count, group_count, video_count, users_post_co
     
     for i in range(video_count):
         title = random.choice(video_titles) + f" {i+1}"
-        duration = random.randint(60, 600)  # 1-10 минут
+        duration = random.randint(60, 600) 
         url = fake.url() + f"/video{i+1}"
         category_id = random.choice(video_categories_ids) if random.random() > 0.2 else None
         user_id = random.choice(users_ids)
         
         cursor.execute("""
-            INSERT INTO videos (id, name, duration, url, category_id, user_id)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (i+1, title, duration, url, category_id, user_id))
+            INSERT INTO videos (name, duration, url, category_id, user_id)
+            VALUES (?, ?, ?, ?, ?)
+        """, (title, duration, url, category_id, user_id))
     
     print(f"Добавлено {video_count} видео")
 
@@ -155,12 +171,11 @@ def create_data(user_count, photo_count, group_count, video_count, users_post_co
         receiver = random.choice([u for u in users_ids if u != sender])
         text = fake.text(max_nb_chars=200)
         created_at = get_random_date(2025)
-        is_read = random.random() > 0.3
         
         cursor.execute("""
-            INSERT INTO messages (id, text, sender_id, receiver_id, timestamp)
-            VALUES (?, ?, ?, ?, ?)
-        """, (i+1, text, sender, receiver, created_at))
+            INSERT INTO messages (text, sender_id, receiver_id, timestamp)
+            VALUES (?, ?, ?, ?)
+        """, (text, sender, receiver, created_at))
     
     print(f"Добавлено {messages_count} сообщений")
 
@@ -173,9 +188,9 @@ def create_data(user_count, photo_count, group_count, video_count, users_post_co
         images = fake.image_url() if random.random() > 0.8 else None
         
         cursor.execute("""
-            INSERT INTO group_posts (id, date, text, group_id, user_id, images)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (i+1, created_at, text, group_id, user_id, images))
+            INSERT INTO group_posts (date, text, group_id, user_id, images)
+            VALUES (?, ?, ?, ?, ?)
+        """, (created_at, text, group_id, user_id, images))
     
     print(f"Добавлено {group_posts_count} постов в группах")
 
@@ -185,11 +200,9 @@ def create_data(user_count, photo_count, group_count, video_count, users_post_co
         text=fake.text(325)
         images=fake.image_url()
         user_id=random.choice(users_ids)
-        cursor.execute("insert into user_posts(id, date, text, images, user_id) values(?, ?, ?, ?, ?)",  (i+1, date, text, images, user_id))
-        print(f"Добавлен пост {i} пользователю {user_id}")
-    print("ГЕНЕРАЦИЯ ДАННЫХ ЗАВЕРШЕНА")
-    cursor.close()
-
+        cursor.execute("insert into user_posts(date, text, images, user_id) values(?, ?, ?, ?)",  (date, text, images, user_id))
+    print("Посты пользователей добавлены")
+   
     #Добавление лайков
     cursor.execute("SELECT id FROM user_posts")
     user_post_ids = [row[0] for row in cursor.fetchall()]
@@ -214,7 +227,6 @@ def create_data(user_count, photo_count, group_count, video_count, users_post_co
     for pid in photo_ids:
         targets.append(('photo', pid))
     
-    like_id = 1
     like_pairs = set()  # для уникальности
     
     # Каждый пользователь ставит 5-20 лайков
@@ -227,13 +239,13 @@ def create_data(user_count, photo_count, group_count, video_count, users_post_co
             if pair not in like_pairs:
                 created_at = get_random_date(2025)
                 cursor.execute("""
-                    INSERT INTO likes (id, target_id, user_id, target_type, created_at)
-                    VALUES (?, ?, ?, ?, ?)
-                """, (like_id, target_id, user_id, target_type, created_at))
-                like_id += 1
+                    INSERT INTO likes (target_id, user_id, target_type, created_at)
+                    VALUES  (?, ?, ?, ?)
+                """, (target_id, user_id, target_type, created_at))
                 like_pairs.add(pair)
     
-    print(f"Добавлено {like_id-1} лайков")
+    cursor.close()
+    print("ГЕНЕРАЦИЯ ДАННЫХ ЗАВЕРШЕНА")
 def clear_tables():
     cursor=connecting()
     print("Очищаем таблицы...")
