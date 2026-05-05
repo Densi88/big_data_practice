@@ -82,22 +82,17 @@ async def load_real_ids(pool):
             print(f"  Загружено фото: {len(PHOTO_IDS)}")
     
     if not USER_IDS:
-        print("❌ ОШИБКА: В базе нет пользователей! Сначала запустите data_create_script.py")
         exit(1)
 
 def random_user():
     return (random.choice(USER_IDS),)
 
 def random_users_pair():
-    if len(USER_IDS) < 2:
-        return (1, 2)
     u1 = random.choice(USER_IDS)
     u2 = random.choice([x for x in USER_IDS if x != u1])
     return (u1, u2)
 
 def random_message():
-    if len(USER_IDS) < 2:
-        return (1, 2, "test")
     return (
         random.choice(USER_IDS),
         random.choice([x for x in USER_IDS if x != random.choice(USER_IDS)]),
@@ -106,18 +101,14 @@ def random_message():
 
 def random_like():
     all_targets = []
-    for pid in POST_IDS:
-        all_targets.append(('user_post', pid))
-    for vid in VIDEO_IDS:
-        all_targets.append(('video', vid))
     for pid in PHOTO_IDS:
-        all_targets.append(('photo', pid))
+        all_targets.append((pid))
     
     if not all_targets:
         return (1, 1, 'user_post')
     
-    target_type, target_id = random.choice(all_targets)
-    return (random.choice(USER_IDS), target_id, target_type)
+    target_id = random.choice(all_targets)
+    return (random.choice(USER_IDS), target_id)
 
 def random_search():
     return (f"%{random.choice(['john', 'metal', 'photo', 'sql'])}%",)
@@ -179,8 +170,8 @@ queries = [
     
     DBQuery(
         "Поставить лайк",
-        """INSERT INTO likes (user_id, target_id, target_type, created_at) 
-           VALUES (?, ?, ?, GETDATE())""",  
+        """INSERT INTO likes (user_id, photo_id, created_at) 
+           VALUES (?, ?, GETDATE())""",  
         7,
         lambda: random_like()
     ),
@@ -189,7 +180,7 @@ queries = [
     "Добавить пользователя",
     """INSERT INTO users (username, email, created_at, avatar_url, first_name, last_name) 
        VALUES (?, ?, GETDATE(), ?, ?, ?)""",
-    45,  # частота: каждые 45 секунд
+    45,  
     lambda: (
         fake.user_name() + str(random.randint(1, 9999)),
         fake.email(),
@@ -278,12 +269,12 @@ queries = [
     ),
     
     DBQuery(
-        "Топ видео",
+        "Топ фото за месяц",
         """
-        SELECT TOP 10 target_id, COUNT(*) as likes 
+        SELECT TOP 10 photo_id, COUNT(*) as likes 
         FROM likes 
-        WHERE target_type = 'video' 
-        GROUP BY target_id 
+        WHERE created_at>=DATEADD(month, -1, getdate()) 
+        group by photo_id
         ORDER BY COUNT(*) DESC
         """,
         900,
@@ -371,7 +362,7 @@ async def main():
         await asyncio.gather(*tasks)
         
     except KeyboardInterrupt:
-        print("\n\n⏹️  Остановка по запросу...")
+        print("\n\nОстановка по запросу...")
     finally:
         pool.close()
         await pool.wait_closed()

@@ -204,46 +204,17 @@ def create_data(user_count, photo_count, group_count, video_count, users_post_co
     print("Посты пользователей добавлены")
    
     #Добавление лайков
-    cursor.execute("SELECT id FROM user_posts")
-    user_post_ids = [row[0] for row in cursor.fetchall()]
-    
-    cursor.execute("SELECT id FROM group_posts")
-    group_post_ids = [row[0] for row in cursor.fetchall()]
-    
-    cursor.execute("SELECT id FROM videos")
-    video_ids = [row[0] for row in cursor.fetchall()]
-    
     cursor.execute("SELECT id FROM photos")
     photo_ids = [row[0] for row in cursor.fetchall()]
-    
-    # Собираем все target'ы с типами
-    targets = []
-    for pid in user_post_ids:
-        targets.append(('user_post', pid))
-    for pid in group_post_ids:
-        targets.append(('group_post', pid))
-    for vid in video_ids:
-        targets.append(('video', vid))
-    for pid in photo_ids:
-        targets.append(('photo', pid))
-    
-    like_pairs = set()  # для уникальности
-    
-    # Каждый пользователь ставит 5-20 лайков
     for user_id in users_ids:
         num_likes = random.randint(5, 20)
-        sample_targets = random.sample(targets, min(num_likes, len(targets)))
-        
-        for target_type, target_id in sample_targets:
-            pair = (user_id, target_id, target_type)
-            if pair not in like_pairs:
-                created_at = get_random_date(2025)
-                cursor.execute("""
-                    INSERT INTO likes (target_id, user_id, target_type, created_at)
-                    VALUES  (?, ?, ?, ?)
-                """, (target_id, user_id, target_type, created_at))
-                like_pairs.add(pair)
-    
+        for id in random.sample(photo_ids, num_likes):
+            created_at=get_random_date(2005)
+            cursor.execute("""
+                    INSERT INTO likes (photo_id, user_id, created_at)
+                    VALUES  (?, ?, ?)
+                """, (id, user_id, created_at))
+            
     cursor.close()
     print("ГЕНЕРАЦИЯ ДАННЫХ ЗАВЕРШЕНА")
 def clear_tables():

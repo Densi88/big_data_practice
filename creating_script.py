@@ -155,12 +155,12 @@ def create_tables():
         
         likes_query = """CREATE TABLE likes(
             id BIGINT IDENTITY(1,1) PRIMARY KEY,
-            target_id BIGINT NOT NULL,
+            photo_id BIGINT NOT NULL,
             user_id BIGINT NOT NULL,
-            target_type VARCHAR(30) NOT NULL,
             created_at DATETIME2 DEFAULT GETDATE(),
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-            CONSTRAINT UQ_likes UNIQUE (user_id, target_id, target_type)
+            Foreign key (photo_id) references photos(id) on delete cascade, 
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE no action,
+            CONSTRAINT UQ_likes UNIQUE (user_id, photo_id)
         )"""
         cursor.execute(likes_query)
         print("likes создана")
