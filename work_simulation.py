@@ -8,7 +8,9 @@ import aioodbc
 import numpy as np
 from faker import Faker
 
-SERVER = '.\\SQLEXPRESS'
+#'.//SQLEXPRESS'
+
+SERVER = '.\\SQLEXPRESS' 
 DATABASE = 'SocialNetworkDB2' 
 conn_str = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={SERVER};DATABASE={DATABASE};Trusted_Connection=yes;'
 fake = Faker('en_US')

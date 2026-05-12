@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 import pyodbc
 
 
-SERVER = '.\\SQLEXPRESS'
+SERVER = '.\\SQLEXPRESS' 
 DATABASE = 'SocialNetworkDB2'
 conn_str = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={SERVER};DATABASE={DATABASE};Trusted_Connection=yes;'
 

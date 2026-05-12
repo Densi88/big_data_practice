@@ -1,7 +1,7 @@
 import pyodbc
 
 
-SERVER = '.\\SQLEXPRESS'  
+SERVER = '.\\SQLEXPRESS' 
 DATABASE = 'SocialNetworkDB2'  
 
 my_db = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={SERVER};DATABASE=master;Trusted_Connection=yes;'
@@ -164,6 +164,59 @@ def create_tables():
         )"""
         cursor.execute(likes_query)
         print("likes создана")
+
+        date_dimension_query="""create table date_dimension(
+        id bigint identity(1, 1) primary key,
+        full_date date not null,
+        year int not null,
+        month int not null
+        )"""
+        cursor.execute(date_dimension_query)
+        print("Таблица измерений даты создана")
+
+        user_dimension_query="""create table user_dimension(
+        id bigint identity(1,1) primary key,
+        username varchar(50) not null,
+        email varchar(150) not null,
+        user_id bigint not null,
+        foreign key (user_id) references users(id) on delete no action
+        ) """
+        cursor.execute(user_dimension_query)
+        print()
+
+        photo_dimension_query="""create table photo_dimension(
+        id bigint identity(1, 1) primary key,
+        url varchar(500) not null
+        )"""
+        cursor.execute(photo_dimension_query)
+        print()
+
+        likes_facts_query="""create table likes_facts(
+        like_key bigint identity(1,1) primary key,
+        like_count int not null,
+        user_dimension bigint not null,
+        photo_dimension bigint not null,
+        date_dimension bigint not null,
+        foreign key (user_dimension) references user_dimension(id) on delete no action,
+        foreign key (photo_dimension) references photo_dimension(id) on delete no action,
+        foreign key (date_dimension) references date_dimension(id) on delete no action
+        )"""
+        cursor.execute(likes_facts_query)
+        print()
+
+        registration_facts_query="""create table registration_facts(
+        reg_key bigint identity(1,1) primary key,
+        reg_count int not null,
+        user_dimension bigint not null,
+        date_dimension bigint not null,
+        foreign key (user_dimension) references user_dimension(id) on delete no action,
+        foreign key (date_dimension) references date_dimension(id) on delete no action
+        )"""
+        cursor.execute(registration_facts_query)
+        print()
+
+
+
         print("\nВСЕ ТАБЛИЦЫ УСПЕШНО СОЗДАНЫ!")
         
         cursor.close()
